@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:EmuGII.App.Controls"
+        x:Class="EmuGII.App.MainWindow"
+        Title="EmuGII — HP 39gII"
+        Width="576"
+        Height="912"
+        MinWidth="380"
+        MinHeight="620"
+        UseLayoutRounding="True"
+        KeyDown="OnWindowKeyDown"
+        KeyUp="OnWindowKeyUp">
+
+  <DockPanel>
+    <!-- Native Top MenuBar -->
+    <Menu DockPanel.Dock="Top" Height="28" FontSize="12.5">
+      <MenuItem Header="文件(_F)">
+        <MenuItem Header="快速启动 (Fast Boot)" InputGesture="Ctrl+B" Click="OnFastBootClick"/>
+        <MenuItem Header="BootROM 冷启动 (0xFFFF0000)" InputGesture="Ctrl+Shift+B" Click="OnColdBootClick"/>
+        <MenuItem Header="固件与路径配置..." Click="OnFirmwareConfigClick"/>
+        <Separator/>
+        <MenuItem Header="载入虚拟 NAND 镜像..." Click="OnLoadNandClick"/>
+        <MenuItem Header="保存虚拟 NAND 镜像..." Click="OnSaveNandClick"/>
+        <MenuItem Header="擦除虚拟 NAND (全 0xFF)" Click="OnClearNandClick"/>
+        <Separator/>
+        <MenuItem Header="保存液晶截图 (PNG)..." InputGesture="Ctrl+S" Click="OnScreenshotClick"/>
+        <Separator/>
+        <MenuItem Header="退出" InputGesture="Ctrl+Q" Click="OnExitClick"/>
+      </MenuItem>
+
+      <MenuItem Header="机器(_M)">
+        <MenuItem x:Name="MenuRunPause" Header="暂停" Click="OnRunPauseClick"/>
+        <MenuItem Header="单步执行" InputGesture="Ctrl+T" Click="OnStepClick"/>
+        <MenuItem Header="软复位（保留 NAND）" InputGesture="Ctrl+R" Click="OnResetClick"/>
+        <Separator/>
+        <MenuItem x:Name="MenuMaxSpeed" Header="全速运行" ToggleType="CheckBox" Click="OnToggleMaxSpeedClick"/>
+        <MenuItem Header="释放所有右键锁定按键" Click="OnReleaseStickyClick"/>
+      </MenuItem>
+
+      <MenuItem Header="视图(_V)">
+        <MenuItem Header="液晶配色">
+          <MenuItem x:Name="MenuThemeOlive" Header="经典橄榄 STN" ToggleType="Radio" GroupName="LcdTheme" IsChecked="True" Click="OnThemeOliveClick"/>
+          <MenuItem x:Name="MenuThemeSilver" Header="冷银灰 LCD" ToggleType="Radio" GroupName="LcdTheme" Click="OnThemeSilverClick"/>
+          <MenuItem x:Name="MenuThemeWhite" Header="纯白高对比" ToggleType="Radio" GroupName="LcdTheme" Click="OnThemeWhiteClick"/>
+        </MenuItem>
+        <MenuItem Header="窗口缩放">
+          <MenuItem Header="80%" Click="OnScale90Click"/>
+          <MenuItem Header="100% (2x 点对点 LCD)" Click="OnScale100Click"/>
+          <MenuItem Header="115%" Click="OnScale125Click"/>
+          <MenuItem Header="130%" Click="OnScale150Click"/>
+        </MenuItem>
+        <Separator/>
+        <MenuItem x:Name="MenuShowStatus" Header="显示状态栏" ToggleType="CheckBox" IsChecked="True" Click="OnToggleStatusBarClick"/>
+      </MenuItem>
+
+      <MenuItem Header="调试(_D)">
+        <MenuItem Header="UARTDBG 串口终端..." Click="OnOpenUartClick"/>
+        <MenuItem Header="CPU / MMU / DFLPT 监视器..." Click="OnOpenInspectorClick"/>
+        <MenuItem Header="电源与故障注入..." Click="OnOpenPowerFaultClick"/>
+        <Separator/>
+        <MenuItem x:Name="MenuGdbServer" Header="GDB 远程调试 (:1234)" ToggleType="CheckBox" Click="OnToggleGdbClick"/>
+        <MenuItem Header="复制 arm-none-eabi-gdb 连接命令" Click="OnCopyGdbCmdClick"/>
+      </MenuItem>
+    </Menu>
+
+    <!-- Minimal Native Status Strip (fixed height prevents layout/scale jitter on CJK/ASCII text updates) -->
+    <Border x:Name="StatusBarBorder" DockPanel.Dock="Bottom" Height="26" BorderBrush="#33808080" BorderThickness="0,1,0,0" Padding="10,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="TxtStatusLeft" Text="就绪" FontSize="12" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="TxtStatusRight" Grid.Column="1" Text="RUN   0 MHz   0.0 MIPS" FontFamily="Noto Sans Mono CJK SC, DejaVu Sans Mono, Liberation Mono, Consolas, Menlo"
+                   FontSize="12" Opacity="0.9" VerticalAlignment="Center" Margin="10,0,0,0"/>
+      </Grid>
+    </Border>
+
+    <!-- Centered Vector HP 39gII Faceplate -->
+    <Border Background="#C9C7C0" Padding="10,8,10,8">
+      <controls:Hp39FaceplateControl x:Name="Faceplate"/>
+    </Border>
+  </DockPanel>
+</Window>

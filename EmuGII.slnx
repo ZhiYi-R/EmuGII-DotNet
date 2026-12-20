@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EmuGII.App/EmuGII.App.csproj" />
+    <Project Path="src/EmuGII.Cli/EmuGII.Cli.csproj" />
+    <Project Path="src/EmuGII.Core/EmuGII.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EmuGII.Core.Tests/EmuGII.Core.Tests.csproj" />
+  </Folder>
+</Solution>

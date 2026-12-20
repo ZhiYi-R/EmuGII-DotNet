@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.nand
+*.rom
+*.bin
+*.sb
+*.elf
+*.sys
+*.img
+*.png
+!docs/*.png
