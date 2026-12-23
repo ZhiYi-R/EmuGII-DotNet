@@ -3,6 +3,7 @@
         xmlns:controls="clr-namespace:EmuGII.App.Controls"
         x:Class="EmuGII.App.MainWindow"
         Title="EmuGII — HP 39gII"
+        Icon="avares://EmuGII.App/Assets/emugii-logo.ico"
         Width="576"
         Height="912"
         MinWidth="380"

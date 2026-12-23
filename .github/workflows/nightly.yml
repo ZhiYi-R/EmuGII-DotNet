@@ -162,6 +162,7 @@ jobs:
             -p:InformationalVersion="$INFO_VER" \
             -o stage/EmuGII
           chmod +x stage/EmuGII/EmuGII.App
+          cp assets/emugii-logo.png assets/emugii-logo.svg stage/EmuGII/
           mkdir -p dist
           tar -C stage -czf "dist/${ARCHIVE}" EmuGII
 
@@ -193,7 +194,15 @@ jobs:
         run: |
           set -euo pipefail
           APP="stage/EmuGII.app"
-          mkdir -p "${APP}/Contents/MacOS"
+          mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources"
+          ICONSET=$(mktemp -d)/EmuGII.iconset
+          mkdir -p "$ICONSET"
+          for sz in 16 32 128 256 512; do
+            sips -z "$sz" "$sz" assets/emugii-logo.png --out "${ICONSET}/icon_${sz}x${sz}.png" >/dev/null
+            sz2=$((sz * 2))
+            sips -z "$sz2" "$sz2" assets/emugii-logo.png --out "${ICONSET}/icon_${sz}x${sz}@2x.png" >/dev/null
+          done
+          iconutil -c icns "$ICONSET" -o "${APP}/Contents/Resources/EmuGII.icns"
           dotnet publish src/EmuGII.App/EmuGII.App.csproj \
             -c Release \
             -r "$RID" \
@@ -218,6 +227,8 @@ jobs:
             <string>io.flintos.emugii</string>
             <key>CFBundleExecutable</key>
             <string>EmuGII.App</string>
+            <key>CFBundleIconFile</key>
+            <string>EmuGII.icns</string>
             <key>CFBundlePackageType</key>
             <string>APPL</string>
             <key>CFBundleShortVersionString</key>

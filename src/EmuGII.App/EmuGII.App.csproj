@@ -3,10 +3,14 @@
     <OutputType>WinExe</OutputType>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\emugii-logo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>EmuGII.App</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\assets\emugii-logo.ico" Link="Assets\emugii-logo.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\EmuGII.Core\EmuGII.Core.csproj" />
   </ItemGroup>

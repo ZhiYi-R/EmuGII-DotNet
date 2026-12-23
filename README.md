@@ -1,4 +1,15 @@
+<p align="center">
+  <img src="assets/emugii-logo.svg" alt="EmuGII Logo" width="128" />
+</p>
+
 # EmuGII — HP 39gII (STMP3770 / ARM926EJ-S) 硬件模拟器
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg?style=for-the-badge)](LICENSE)
+[![Nightly Build](https://img.shields.io/github/actions/workflow/status/ZhiYi-R/EmuGII-DotNet/nightly.yml?branch=main&style=for-the-badge&label=Nightly&logo=githubactions&logoColor=white)](https://github.com/ZhiYi-R/EmuGII-DotNet/actions/workflows/nightly.yml)
+[![Latest Release](https://img.shields.io/github/v/release/ZhiYi-R/EmuGII-DotNet?include_prereleases&style=for-the-badge&label=Release&logo=github&color=8A2BE2)](https://github.com/ZhiYi-R/EmuGII-DotNet/releases)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Avalonia 12](https://img.shields.io/badge/Avalonia-12.2-8B44AC?style=for-the-badge)](https://avaloniaui.net/)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-informational?style=for-the-badge)](https://github.com/ZhiYi-R/EmuGII-DotNet/releases)
 
 EmuGII 是一款使用 C# (.NET 10) 与 Avalonia 12 编写的 HP 39gII 整机硬件模拟器，用于 ExistOS 固件开发、驱动验证与底层调试。
 
@@ -73,6 +84,8 @@ dotnet run --project src/EmuGII.Cli -c Release -- \
   --ms 2500
 ```
 
-## 版权说明
+## 许可证与版权说明
+
+本项目以 [GNU Affero General Public License v3.0](LICENSE) 开源。
 
 本仓库不包含任何受版权保护的惠普原厂 ROM、STMP3770 Mask BootROM 或 NAND 镜像，这些文件已通过 `.gitignore` 排除。请自行使用从个人合法持有的设备上提取的镜像文件。

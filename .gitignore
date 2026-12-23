@@ -13,3 +13,4 @@ obj/
 *.img
 *.png
 !docs/*.png
+!assets/*.png
