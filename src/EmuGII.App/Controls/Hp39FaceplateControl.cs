@@ -11,10 +11,9 @@ using EmuGII.Core.Peripherals;
 namespace EmuGII.App.Controls;
 
 /// <summary>
-/// Precision vector-rendered HP 39gII faceplate sized at 556 x 844 logical pixels so that at 100% scale
-/// the 256 x 127 ST7586S LCD maps 1:2 pixel-for-pixel (exact 512 x 254 physical pixels on 1x displays)
-/// and all text is rendered directly at pixel-snapped screen coordinates with strong hinting (never
-/// through a fractional canvas scale matrix).
+/// Vector-rendered HP 39gII faceplate sized at 556 x 844 logical pixels.
+/// At 100% scale, the 256 x 127 ST7586S LCD maps 1:2 (512 x 254 pixels) and text
+/// is drawn directly at rounded screen coordinates with strong hinting.
 /// </summary>
 public sealed class Hp39FaceplateControl : Control
 {
@@ -35,7 +34,7 @@ public sealed class Hp39FaceplateControl : Control
     private const double DpadOuterR = 47.0;
     private const double DpadInnerR = 16.0;
 
-    // Exact 2x integer LCD pixel viewport: 256 * 2 = 512, 127 * 2 = 254
+    // 2x LCD pixel viewport: 256 * 2 = 512, 127 * 2 = 254
     private static readonly Rect LcdBezelRect = new(18, 50, 520, 282);
     private static readonly Rect LcdGlassRect = new(21, 53, 514, 276);
     private static readonly Rect LcdPixelsRect = new(22, 73, 512, 254);
@@ -208,10 +207,6 @@ public sealed class Hp39FaceplateControl : Control
         InvalidateVisual();
     }
 
-    // -------------------------------------------------------------------------
-    // Layout & Pixel-Snapped Viewport Mapping
-    // -------------------------------------------------------------------------
-
     protected override Size MeasureOverride(Size availableSize)
     {
         if (double.IsInfinity(availableSize.Width) && double.IsInfinity(availableSize.Height))
@@ -229,7 +224,7 @@ public sealed class Hp39FaceplateControl : Control
     {
         double s = Math.Min(Bounds.Width / DesignWidth, Bounds.Height / DesignHeight);
         if (s <= 0) s = 1.0;
-        // Snap near-1.0 scale to exact 1.0 so the 512x254 LCD and all keycaps sit on exact integer pixels
+        // Snap near-1.0 scale to 1.0 so the 512x254 LCD and keycaps align to integer pixels.
         if (s >= 0.99 && s <= 1.02 && Bounds.Width >= DesignWidth && Bounds.Height >= DesignHeight)
         {
             s = 1.0;
@@ -263,10 +258,6 @@ public sealed class Hp39FaceplateControl : Control
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // Pointer Handling (Left = Momentary Press, Right = Sticky Hold)
-    // -------------------------------------------------------------------------
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
@@ -335,10 +326,6 @@ public sealed class Hp39FaceplateControl : Control
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Pixel-Snapped Vector & Text Rendering (Zero Transform-Induced Font Blur)
-    // -------------------------------------------------------------------------
-
     public override void Render(DrawingContext ctx)
     {
         var (s, ox, oy) = GetViewportTransform();
@@ -351,16 +338,9 @@ public sealed class Hp39FaceplateControl : Control
 
         Point MapPt(double x, double y) => new(ox + x * s, oy + y * s);
 
-        // 1. Chassis & Branding (drawn in direct screen coordinates — no fractional transform matrix!)
         DrawChassisAndBranding(ctx, s, ox, oy, MapRect, MapPt);
-
-        // 2. Recessed STN LCD Glass + Annunciators + Pixel-Exact 2x Framebuffer
         DrawLcdAssembly(ctx, s, ox, oy, MapRect);
-
-        // 3. Sculpted Circular 4-Way D-Pad (vector geometry)
         DrawCircularDpad(ctx, s, ox, oy);
-
-        // 4. All 47 Keycaps with pixel-snapped text
         foreach (var key in _keys)
         {
             DrawKeycap(ctx, key, s, ox, oy, MapRect);
@@ -384,14 +364,13 @@ public sealed class Hp39FaceplateControl : Control
         ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), 1.0),
             mapPt(24, 5.5), mapPt(DesignWidth - 24, 5.5));
 
-        // Molded horizontal crease under LCD
+        // Horizontal crease under LCD.
         double ridgeY = Math.Round(oy + 338 * s) + 0.5;
         ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(95, 130, 127, 118)), 1.0),
             new Point(ox + 20 * s, ridgeY), new Point(ox + (DesignWidth - 20) * s, ridgeY));
         ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(135, 255, 255, 255)), 1.0),
             new Point(ox + 20 * s, ridgeY + 1.0), new Point(ox + (DesignWidth - 20) * s, ridgeY + 1.0));
 
-        // Crisp pixel-snapped branding text
         var titleFt = MakeText("HP 39gII", UiBoldFont, 15.0 * s, new SolidColorBrush(Color.Parse("#595750")));
         var subFt = MakeText("Graphing Calculator", UiFont, 11.0 * s, new SolidColorBrush(Color.Parse("#747169")));
         ctx.DrawText(titleFt, new Point(Math.Round(ox + 22 * s), Math.Round(oy + 11 * s)));
@@ -427,7 +406,7 @@ public sealed class Hp39FaceplateControl : Control
         var glassRect = mapRect(LcdGlassRect);
         ctx.DrawRectangle(glassBg, null, glassRect, 3.5 * s, 3.5 * s);
 
-        // Subtle recessed inner top/left cast shadow
+        // Inner top/left shadow.
         ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(52, 0, 0, 0)), 1.5),
             new Point(glassRect.Left + 1, glassRect.Top + 1), new Point(glassRect.Right - 1, glassRect.Top + 1));
         ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(38, 0, 0, 0)), 1.5),
@@ -436,7 +415,7 @@ public sealed class Hp39FaceplateControl : Control
         // Hardware Annunciator Row
         DrawAnnunciators(ctx, s, ox, oy, Color.FromRgb(inkR, inkG, inkB));
 
-        // Pixel-exact 2x integer LCD blit when s == 1.0 (512 x 254 -> 0 jagged strokes!); smooth high-quality when zoomed to non-integer
+        // Use nearest-neighbor scaling at exact 1x/2x LCD sizes; smooth scaling otherwise.
         var dstLcd = mapRect(LcdPixelsRect);
         bool isExactIntegerMultiple =
             (Math.Abs(dstLcd.Width - St7586sDisplay.ScreenWidth) < 0.5 && Math.Abs(dstLcd.Height - St7586sDisplay.ScreenHeight) < 0.5) ||
@@ -671,10 +650,7 @@ public sealed class Hp39FaceplateControl : Control
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Clean 556 x 844 Key Layout (47 keycaps + 4 D-pad = 51 physical keys)
-    // -------------------------------------------------------------------------
-
+    // 556 x 844 key layout (47 keycaps + 4 D-pad = 51 physical keys)
     private static KeyDef[] BuildKeyTable()
     {
         var list = new List<KeyDef>(47);

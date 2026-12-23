@@ -193,7 +193,7 @@ public sealed class Arm926CpuTests
 
         WriteArm(bus, 0x100,
             0xEE17_FF7Eu, // MRC p15, 0, r15, c7, c14, 3 -> sets Z=1
-            0x1AFF_FFFDu, // BNE 0x100 (should NOT branch!)
+            0x1AFF_FFFDu, // BNE 0x100 (should not branch)
             0xEE07_0F90u  // MCR p15, 0, r0, c7, c0, 4 (WFI)
         );
         cpu.Pc = 0x100;

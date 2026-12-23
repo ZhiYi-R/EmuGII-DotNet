@@ -120,10 +120,10 @@ sw.Stop();
 Console.Error.WriteLine();
 Console.Error.WriteLine($"=== EmuGII Summary ({sw.ElapsedMilliseconds} ms wall for {elapsedMs:F1} ms virtual) ===");
 Console.Error.WriteLine($"PC=0x{machine.Cpu.Pc:X8} CPSR=0x{machine.Cpu.Cpsr:X8} Mode={machine.Cpu.Mode} Thumb={machine.Cpu.IsThumb} Halted={machine.Cpu.Halted}");
-Console.Error.WriteLine($"Insns={machine.Cpu.InstructionsExecuted:N0} ({machine.Cpu.InstructionsExecuted / Math.Max(0.001, sw.Elapsed.TotalSeconds) / 1e6:F1} MIPS) IRQs={machine.Cpu.IrqCount:N0} SWIs={machine.Cpu.SwiCount:N0}");
-Console.Error.WriteLine($"MMU={machine.Cpu.Mmu.MmuEnabled} DAB={machine.Cpu.DataAbortCount:N0} PAB={machine.Cpu.PrefetchAbortCount:N0} TLB={machine.Cpu.Mmu.TlbHits:N0}/{machine.Cpu.Mmu.TlbMisses:N0}");
-Console.Error.WriteLine($"CPU={machine.Clkctrl.CpuFrequencyMhz} MHz VDDD={machine.Power.VdddTargetMv} mV NAND(R/W/E)={machine.Nand.ReadPageCount}/{machine.Nand.WritePageCount}/{machine.Nand.EraseBlockCount}");
-Console.Error.WriteLine($"LCD On={machine.Display.DisplayOn} Inv={machine.Display.Inverted} Contrast={machine.Display.Contrast} Frames={machine.Display.FrameRevision} Ann={machine.Display.Annunciators}");
+Console.Error.WriteLine($"Instructions={machine.Cpu.InstructionsExecuted:N0} ({machine.Cpu.InstructionsExecuted / Math.Max(0.001, sw.Elapsed.TotalSeconds) / 1e6:F1} MIPS) IRQs={machine.Cpu.IrqCount:N0} SWIs={machine.Cpu.SwiCount:N0}");
+Console.Error.WriteLine($"MMU={machine.Cpu.Mmu.MmuEnabled} DataAbort={machine.Cpu.DataAbortCount:N0} PrefetchAbort={machine.Cpu.PrefetchAbortCount:N0} TLB={machine.Cpu.Mmu.TlbHits:N0}/{machine.Cpu.Mmu.TlbMisses:N0}");
+Console.Error.WriteLine($"CPU={machine.Clkctrl.CpuFrequencyMhz} MHz VDDD={machine.Power.VdddTargetMv} mV NAND(Read/Write/Erase)={machine.Nand.ReadPageCount}/{machine.Nand.WritePageCount}/{machine.Nand.EraseBlockCount}");
+Console.Error.WriteLine($"LCD On={machine.Display.DisplayOn} Inverted={machine.Display.Inverted} Contrast={machine.Display.Contrast} Frames={machine.Display.FrameRevision} Annunciators={machine.Display.Annunciators}");
 
 if (pgmOut is not null)
 {

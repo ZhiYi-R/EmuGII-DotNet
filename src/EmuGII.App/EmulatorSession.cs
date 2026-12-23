@@ -158,7 +158,7 @@ public sealed class EmulatorSession : IDisposable
     {
         if (string.IsNullOrWhiteSpace(LoaderPath) || !File.Exists(LoaderPath))
         {
-            throw new FileNotFoundException("未找到 Bootloader 文件 (rom.elf 或 OSLoader.sb)。请先选择路径。");
+            throw new FileNotFoundException("未找到 Bootloader 文件 rom.elf 或 OSLoader.sb，请先选择路径。");
         }
 
         byte[] loaderBytes = File.ReadAllBytes(LoaderPath);
@@ -183,7 +183,7 @@ public sealed class EmulatorSession : IDisposable
     {
         if (string.IsNullOrWhiteSpace(BootRomPath) || !File.Exists(BootRomPath))
         {
-            throw new FileNotFoundException("未找到 64 KiB Mask BootROM 文件 (stmp3770ROM.bin)。请先选择路径。");
+            throw new FileNotFoundException("未找到 64 KiB Mask BootROM 文件 stmp3770ROM.bin，请先选择路径。");
         }
 
         byte[] romBytes = File.ReadAllBytes(BootRomPath);
@@ -219,7 +219,7 @@ public sealed class EmulatorSession : IDisposable
             _lastSampleTicks = Stopwatch.GetTimestamp();
             _running = true;
         }
-        AppendSystemLog($"[EmuGII] 真实 BootROM 冷启动: {Path.GetFileName(BootRomPath)} (PC=0xFFFF0000)\n");
+        AppendSystemLog($"[EmuGII] 真实 BootROM 冷启动: {Path.GetFileName(BootRomPath)}, PC=0xFFFF_0000\n");
     }
 
     public void ToggleRunPause()
@@ -276,7 +276,7 @@ public sealed class EmulatorSession : IDisposable
         {
             Machine.Nand.EraseAll();
         }
-        AppendSystemLog("[EmuGII] 虚拟 NAND Flash (128 MiB) 已全部擦除为 0xFF。\n");
+        AppendSystemLog("[EmuGII] 128 MiB 虚拟 NAND Flash 已全部擦除为 0xFF。\n");
     }
 
     public void LoadNandImage(string path)
@@ -489,7 +489,7 @@ public sealed class EmulatorSession : IDisposable
             }
             else
             {
-                // Cap catch-up slice at 30 ms to prevent spiral-of-death after window drags
+                // Cap catch-up slice at 30 ms to avoid falling behind after window drags.
                 double clampedMs = Math.Clamp(dtMs, 1.0, 30.0);
                 virtualUsToRun = clampedMs * 1000.0;
             }

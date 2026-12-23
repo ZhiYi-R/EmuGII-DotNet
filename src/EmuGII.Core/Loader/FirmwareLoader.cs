@@ -221,7 +221,7 @@ public static class FirmwareLoader
         BinaryPrimitives.WriteUInt16LittleEndian(sb.AsSpan(44), headerBlocks);         // header_size (6)
         BinaryPrimitives.WriteUInt16LittleEndian(sb.AsSpan(46), 1);                    // nr_sections (1)
         BinaryPrimitives.WriteUInt16LittleEndian(sb.AsSpan(48), 1);                    // sec_hdr_size (1)
-        "sgtl"u8.CopyTo(sb.AsSpan(52, 4));                                             // rand_pad0[2..5] = "sgtl" (v1.1 required!)
+        "sgtl"u8.CopyTo(sb.AsSpan(52, 4));                                             // rand_pad0[2..5] = "sgtl" (required for v1.1)
         BinaryPrimitives.WriteUInt16LittleEndian(sb.AsSpan(88), 0x0050);               // drive_tag = 0x50
 
         // Header SHA-1 over [20..96) -> [0..20)

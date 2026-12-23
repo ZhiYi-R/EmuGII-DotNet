@@ -389,7 +389,7 @@ public sealed unsafe partial class Arm926Cpu
                 }
                 if (popPc)
                 {
-                    // ARMv5T: POP {..., PC} interworks via bit 0!
+                    // ARMv5T: POP {..., PC} interworks via bit 0.
                     BranchTo(pcVal, interwork: true);
                 }
                 break;

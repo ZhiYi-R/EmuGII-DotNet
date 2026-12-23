@@ -9,7 +9,7 @@ using Avalonia.Media;
 namespace EmuGII.App.Windows;
 
 /// <summary>
-/// Detachable native UARTDBG (115200 8N1) serial console window with RX input injection.
+/// UARTDBG (115200 8N1) serial console window with RX input.
 /// </summary>
 public sealed class UartWindow : Window
 {

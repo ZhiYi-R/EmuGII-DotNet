@@ -15,7 +15,7 @@ public sealed class MmuDflptTests
         // Default PTE 2048 = 0x8000_0C12
         Assert.Equal(0x8000_0C12u, dflpt.ReadEntry(0x800u * 4u));
 
-        // ExistOS mmu.cpp writes 0 first then ORs domain/AP; fixed bits MUST survive!
+        // ExistOS mmu.cpp writes 0 first then ORs domain/AP; fixed bits must survive.
         Assert.True(dflpt.TryWriteEntry(0x800u * 4u, 0u));
         Assert.Equal(0x8000_0012u, dflpt.ReadEntry(0x800u * 4u));
 

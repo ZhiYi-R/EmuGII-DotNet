@@ -7,7 +7,7 @@ using Avalonia.Media;
 namespace EmuGII.App.Windows;
 
 /// <summary>
-/// Detachable native ARM926EJ-S / CP15 MMU / STMP3770 Hardware DFLPT Inspector window.
+/// ARM926EJ-S, CP15 MMU, and STMP3770 DFLPT inspector window.
 /// </summary>
 public sealed class InspectorWindow : Window
 {
@@ -61,9 +61,9 @@ public sealed class InspectorWindow : Window
             Children =
             {
                 MakeSection("ARM926EJ-S 状态", _txtCore),
-                MakeSection("寄存器 (R0-R15 / CPSR)", _txtRegs),
-                MakeSection("STMP3770 硬件 DFLPT (0x800C_0000)", _txtDflpt),
-                MakeSection("MMU / NAND / ST7586S 遥测", _txtPeripherals),
+                MakeSection("寄存器：R0-R15 / CPSR", _txtRegs),
+                MakeSection("STMP3770 硬件 DFLPT：0x800C_0000", _txtDflpt),
+                MakeSection("MMU / NAND / ST7586S 状态", _txtPeripherals),
             },
         };
 
@@ -104,15 +104,15 @@ public sealed class InspectorWindow : Window
             uint vaBase = s.Segment << 20;
             sb.AppendLine($"MPTE[{s.Slot}] 0x{s.Segment:X3}   0x{vaBase:X8}   0x{s.RawValue:X8}   {s.Summary}");
         }
-        sb.Append($"PTE2048 0x800   0x80000000   0x{t.Pte2048:X8}   Fixed PIO Section");
+        sb.Append($"PTE2048 0x800   0x8000_0000  0x{t.Pte2048:X8}   Fixed PIO Section");
         _txtDflpt.Text = sb.ToString();
 
         double totalTlb = t.TlbHits + t.TlbMisses;
         double hitRate = totalTlb > 0 ? (t.TlbHits * 100.0 / totalTlb) : 100.0;
         _txtPeripherals.Text =
-            $"MMU   : {(t.MmuEnabled ? "Enabled" : "Disabled"),-8}  DAB: {t.DataAbortCount,-6}  PAB: {t.PrefetchAbortCount,-6}  TLB Hit: {hitRate:F2}%\n" +
-            $"NAND  : Read {t.NandReads:N0} pg   Write {t.NandWrites:N0} pg   Erase {t.NandErases:N0} blk\n" +
-            $"LCD   : {(t.LcdOn ? "ON" : "OFF"),-3}  Inv={(t.LcdInverted ? 1 : 0)}  Contrast={t.LcdContrast}  Frames={t.LcdFrames:N0}";
+            $"MMU   : {(t.MmuEnabled ? "Enabled" : "Disabled"),-8}  DataAbort: {t.DataAbortCount,-6}  PrefetchAbort: {t.PrefetchAbortCount,-6}  TLB Hit: {hitRate:F2}%\n" +
+            $"NAND  : Read {t.NandReads:N0} pages  Write {t.NandWrites:N0} pages  Erase {t.NandErases:N0} blocks\n" +
+            $"LCD   : {(t.LcdOn ? "ON" : "OFF"),-3}  Inverted={(t.LcdInverted ? 1 : 0)}  Contrast={t.LcdContrast}  Frames={t.LcdFrames:N0}";
     }
 
     private static bool B(uint v, int bit) => ((v >> bit) & 1u) != 0;

@@ -296,7 +296,7 @@ public sealed unsafe partial class Arm926Cpu
             {
                 if (s)
                 {
-                    // Exception return: CPSR = SPSR_<mode> (also sets T bit!)
+                    // Exception return: CPSR = SPSR_<mode> (also restores T bit).
                     SetCpsr(GetSpsr());
                 }
                 BranchTo(result, interwork: false);
@@ -624,7 +624,7 @@ public sealed unsafe partial class Arm926Cpu
             uint loaded;
             if (b)
             {
-                if (!TryRead8(addr, out byte bv, forceUser)) return; // base untouched on abort!
+                if (!TryRead8(addr, out byte bv, forceUser)) return; // base untouched on abort
                 loaded = bv;
             }
             else
@@ -653,7 +653,7 @@ public sealed unsafe partial class Arm926Cpu
             bool ok = b
                 ? TryWrite8(addr, (byte)val, forceUser)
                 : TryWrite32(addr, val, forceUser);
-            if (!ok) return; // base untouched on abort!
+            if (!ok) return; // base untouched on abort
 
             if (writeback)
             {
@@ -768,7 +768,7 @@ public sealed unsafe partial class Arm926Cpu
                 if ((regList & (1u << i)) == 0) continue;
                 if (!TryRead32(addr, out loaded[i], rotateUnaligned: false))
                 {
-                    // Base-restored abort: Rn untouched!
+                    // Base-restored abort: leave Rn untouched.
                     return;
                 }
                 addr += 4u;
@@ -855,7 +855,7 @@ public sealed unsafe partial class Arm926Cpu
             uint val = Mmu.ReadCp15(crn, crm, op2);
             if (rd == 15)
             {
-                // MRC to R15 updates CPSR NZCV flags [31:28] (used by ARM926 test-and-clean DCache!)
+                // MRC to R15 updates CPSR NZCV flags [31:28] (used by ARM926 test-and-clean DCache).
                 _cpsr = (_cpsr & ~CpsrBits.NzcvMask) | (val & CpsrBits.NzcvMask);
             }
             else

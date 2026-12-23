@@ -222,7 +222,7 @@ public sealed class Hp39Machine : IDisposable
         {
             if (Cpu.Halted && !Cpu.IrqLine && !Cpu.FiqLine)
             {
-                // Time-warp across WFI idle straight to the next timer tick!
+                // Advance WFI idle straight to the next timer tick.
                 double waitUs = Math.Min(remainingUs, Timrot.MicrosecondsUntilNextIrq(remainingUs));
                 if (waitUs < 1.0) waitUs = Math.Min(remainingUs, 1.0);
                 _virtualUs += waitUs;

@@ -7,7 +7,7 @@ using Avalonia.Platform.Storage;
 namespace EmuGII.App.Windows;
 
 /// <summary>
-/// Clean native firmware &amp; BootROM path configuration dialog.
+/// Firmware and BootROM path configuration dialog.
 /// </summary>
 public sealed class FirmwareConfigWindow : Window
 {

@@ -123,7 +123,7 @@ public sealed class ApbhDmaController : StmpRegisterBlock
             st.Bar = bar;
             st.NxtCmdAr = nextAddr;
 
-            if (dmaOp == 3u) // DMA_SENSE: branch to BAR if previous sense failed!
+            if (dmaOp == 3u) // DMA_SENSE: branch to BAR if previous sense failed.
             {
                 if (!st.LastSenseOk)
                 {

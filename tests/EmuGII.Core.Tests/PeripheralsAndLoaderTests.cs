@@ -255,7 +255,7 @@ public class PeripheralsAndLoaderTests
         rtc.WatchdogResetRequested += () => resetFired = true;
 
         rtc.Write32(0x50u, 5u);       // WATCHDOG = 5 ms
-        rtc.Write32(0x04u, 1u << 4);  // CTRL.WATCHDOGEN = 1 (bit 4 must stay set!)
+        rtc.Write32(0x04u, 1u << 4);  // CTRL.WATCHDOGEN = 1 (bit 4 must stay set)
         Assert.NotEqual(0u, rtc.Read32(0x00u) & (1u << 4));
 
         us += 4000; rtc.AdvanceMicroseconds(4000.0);

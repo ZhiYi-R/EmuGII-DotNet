@@ -70,20 +70,20 @@ public partial class MainWindow : Window
         }
         else
         {
-            TxtStatusLeft.Text = "请配置固件路径 (文件 -> 固件与路径配置)";
+            TxtStatusLeft.Text = "请配置固件路径（文件 -> 固件与路径配置）";
         }
     }
 
     private void OnUiTimerTick(object? sender, EventArgs e)
     {
-        // 1. Drain UART stream into detachable UART console (even when hidden so boot logs are never lost)
+        // Drain UART even while hidden so boot logs are preserved.
         string uartChunk = _session.DrainUartText();
         if (uartChunk.Length > 0)
         {
             EnsureUartWindow().AppendChunk(uartChunk);
         }
 
-        // 2. Blit LCD only when ST7586S framebuffer revision increments
+        // Redraw LCD only when framebuffer revision increments.
         bool changed = _session.CopyFramebufferIfChanged(ref _lastLcdRevision, _grayBuffer);
         if (changed || _forceLcdRedraw)
         {
@@ -92,7 +92,7 @@ public partial class MainWindow : Window
             Faceplate.UpdateDisplay(_grayBuffer, disp.Annunciators, disp.DisplayOn && !_session.IsPoweredOff, disp.Contrast);
         }
 
-        // 3. Refresh status bar & open tool windows at ~10 Hz
+        // Refresh status bar and open tool windows at ~10 Hz.
         if (++_telemetryTick >= 6)
         {
             _telemetryTick = 0;
@@ -103,7 +103,7 @@ public partial class MainWindow : Window
                 _lastRunPauseHeader = nextHeader;
                 MenuRunPause.Header = nextHeader;
             }
-            string tag = t.IsPoweredOff ? "OFF" : (t.IsHalted ? "WFI" : (t.IsRunning ? "RUN" : "PAU"));
+            string tag = t.IsPoweredOff ? "OFF" : (t.IsHalted ? "WFI" : (t.IsRunning ? "RUN" : "PAUSE"));
             string gdbTag = t.GdbListening ? (t.GdbConnected ? " GDB*" : " GDB") : "";
             string nextStatus = $"{tag} {t.CpuFreqMhz,3} MHz {t.Mips,5:F1} MIPS MMU {(t.MmuEnabled ? "ON " : "OFF")}{gdbTag}";
             if (nextStatus != _lastStatusRight)
@@ -116,10 +116,6 @@ public partial class MainWindow : Window
             _powerWindow?.Refresh(t);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Detachable Tool Windows
-    // -------------------------------------------------------------------------
 
     private UartWindow EnsureUartWindow()
     {
@@ -182,10 +178,6 @@ public partial class MainWindow : Window
         await dlg.ShowDialog(this);
     }
 
-    // -------------------------------------------------------------------------
-    // File / Machine / View / Debug Actions
-    // -------------------------------------------------------------------------
-
     private void BootFastSafe()
     {
         try
@@ -203,7 +195,7 @@ public partial class MainWindow : Window
         {
             _session.BootCold(writeLoaderToNand: true);
             _forceLcdRedraw = true;
-            TxtStatusLeft.Text = "已从 0xFFFF0000 Mask BootROM 冷启动";
+            TxtStatusLeft.Text = "已从 0xFFFF_0000 Mask BootROM 冷启动";
         }
         catch (Exception ex) { TxtStatusLeft.Text = $"BootROM 冷启动失败: {ex.Message}"; }
     }
@@ -247,10 +239,10 @@ public partial class MainWindow : Window
         Height = Math.Round(Hp39FaceplateControl.DesignHeight * scale + 70);
     }
 
-    private void OnScale90Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(0.80);
+    private void OnScale80Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(0.80);
     private void OnScale100Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(1.00);
-    private void OnScale125Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(1.15);
-    private void OnScale150Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(1.30);
+    private void OnScale115Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(1.15);
+    private void OnScale130Click(object? sender, RoutedEventArgs e) => ApplyWindowScale(1.30);
 
     private void OnToggleStatusBarClick(object? sender, RoutedEventArgs e)
     {
@@ -295,14 +287,14 @@ public partial class MainWindow : Window
     private void OnClearNandClick(object? sender, RoutedEventArgs e)
     {
         _session.ClearVirtualNand();
-        TxtStatusLeft.Text = "虚拟 NAND 已擦除为全 0xFF";
+        TxtStatusLeft.Text = "已擦除虚拟 NAND";
     }
 
     private async void OnScreenshotClick(object? sender, RoutedEventArgs e)
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "保存液晶截图 (PNG)",
+            Title = "保存液晶截图（PNG）",
             SuggestedFileName = $"hp39gii_{DateTime.Now:yyyyMMdd_HHmmss}.png",
             DefaultExtension = "png",
             FileTypeChoices = [new FilePickerFileType("PNG 图片") { Patterns = ["*.png"] }],
@@ -343,10 +335,6 @@ public partial class MainWindow : Window
             TxtStatusLeft.Text = "已复制 GDB 连接命令";
         }
     }
-
-    // -------------------------------------------------------------------------
-    // PC Keyboard -> HP 39gII Keypad Matrix Mapping
-    // -------------------------------------------------------------------------
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {

@@ -7,7 +7,7 @@ using EmuGII.Core.Peripherals;
 namespace EmuGII.App.Windows;
 
 /// <summary>
-/// Detachable native Power Supply / LRADC Sensor / Brownout Fault Injection window.
+/// Power supply, LRADC sensor, and brownout IRQ trigger window.
 /// </summary>
 public sealed class PowerFaultWindow : Window
 {
@@ -23,7 +23,7 @@ public sealed class PowerFaultWindow : Window
     public PowerFaultWindow(EmulatorSession session)
     {
         _session = session;
-        Title = "电源与故障注入";
+        Title = "电源与掉电模拟";
         Width = 430;
         Height = 360;
         CanResize = false;
@@ -49,7 +49,7 @@ public sealed class PowerFaultWindow : Window
             _txtBatt.Text = $"电池电压: {mv} mV";
         };
 
-        _txtTemp = new TextBlock { Text = $"芯片结温 (LRADC Ch8/Ch9): {session.Machine.Lradc.DieTemperatureC:F0} °C", FontSize = 12.5 };
+        _txtTemp = new TextBlock { Text = $"芯片结温（LRADC Ch8/Ch9）: {session.Machine.Lradc.DieTemperatureC:F0} °C", FontSize = 12.5 };
         _sliderTemp = new Slider
         {
             Minimum = 10,
@@ -63,12 +63,12 @@ public sealed class PowerFaultWindow : Window
             if (_syncing) return;
             double c = Math.Round(e.NewValue);
             _session.SetDieTemperatureC(c);
-            _txtTemp.Text = $"芯片结温 (LRADC Ch8/Ch9): {c:F0} °C";
+            _txtTemp.Text = $"芯片结温（LRADC Ch8/Ch9）: {c:F0} °C";
         };
 
         _chkUsb5v = new CheckBox
         {
-            Content = "接入 USB 5V 外部电源 (VBUSVALID / VDD5V)",
+            Content = "接入 USB 5V 外部电源（VBUSVALID / VDD5V）",
             IsChecked = session.Machine.Power.Usb5vConnected,
         };
         _chkUsb5v.IsCheckedChanged += (_, _) =>
@@ -97,7 +97,7 @@ public sealed class PowerFaultWindow : Window
                 _sliderTemp,
                 _chkUsb5v,
                 new Separator { Margin = new Thickness(0, 4) },
-                new TextBlock { Text = "掉电中断故障注入 (POWER_CTRL IRQ)", FontWeight = FontWeight.SemiBold, FontSize = 13 },
+                new TextBlock { Text = "手动触发掉电中断（POWER_CTRL IRQ）", FontWeight = FontWeight.SemiBold, FontSize = 13 },
                 new TextBlock { Text = "用于在不损伤实机的前提下验证 stmp_power.cpp 的掉电降频与关机保护。", FontSize = 11.5, Opacity = 0.75, TextWrapping = TextWrapping.Wrap },
                 boButtons,
             },
@@ -110,7 +110,7 @@ public sealed class PowerFaultWindow : Window
         _syncing = true;
         _txtBatt.Text = $"电池电压: {t.BatteryMv} mV";
         _txtRails.Text = $"目标 VDDD: {t.VdddTargetMv} mV  |  硬件 BATT_BO 阈值: {t.BattBrownoutMv} mV";
-        _txtTemp.Text = $"芯片结温 (LRADC Ch8/Ch9): {t.DieTempC:F0} °C";
+        _txtTemp.Text = $"芯片结温（LRADC Ch8/Ch9）: {t.DieTempC:F0} °C";
         _chkUsb5v.IsChecked = t.Usb5vConnected;
         _syncing = false;
     }
