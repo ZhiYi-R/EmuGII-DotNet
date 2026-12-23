@@ -1,0 +1,313 @@
+name: Nightly Build
+
+on:
+  schedule:
+    # 02:00 UTC+8 daily, matching FlintOS Manager.
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force build and release even without new commits'
+        type: boolean
+        default: true
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check-updates:
+    name: check updates
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      should_release: ${{ steps.check.outputs.should_release }}
+      release_date: ${{ steps.check.outputs.release_date }}
+      tag: ${{ steps.check.outputs.tag }}
+      dotnet_version: ${{ steps.check.outputs.dotnet_version }}
+      info_version: ${{ steps.check.outputs.info_version }}
+
+    steps:
+      - name: Check for new commits since latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_BUILD: ${{ inputs.force || false }}
+        run: |
+          set -euo pipefail
+          RELEASE_DATE=$(TZ='Asia/Shanghai' date +%Y.%m.%d)
+          DOTNET_BASE=$(TZ='Asia/Shanghai' date +%-Y.%-m.%-d)
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          echo "release_date=${RELEASE_DATE}" >> "$GITHUB_OUTPUT"
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "dotnet_version=${DOTNET_BASE}" >> "$GITHUB_OUTPUT"
+            echo "info_version=${RELEASE_DATE}+pr.${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LATEST_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name // ""')
+          LAST_SHA=""
+          if [ -n "$LATEST_TAG" ]; then
+            LAST_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${LATEST_TAG}" --jq '.sha')
+          fi
+
+          if [ "$GITHUB_SHA" = "$LAST_SHA" ] && [ "$FORCE_BUILD" != "true" ]; then
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          TAG="v${RELEASE_DATE}"
+          DOTNET_VER="${DOTNET_BASE}"
+          SUFFIX=2
+          while gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; do
+            TAG="v${RELEASE_DATE}.${SUFFIX}"
+            DOTNET_VER="${DOTNET_BASE}.${SUFFIX}"
+            SUFFIX=$((SUFFIX + 1))
+          done
+
+          echo "Selected tag: ${TAG}"
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "dotnet_version=${DOTNET_VER}" >> "$GITHUB_OUTPUT"
+          echo "info_version=${TAG#v}+${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: test
+    needs: check-updates
+    if: needs.check-updates.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run unit tests
+        run: dotnet test EmuGII.slnx -c Release
+
+  package:
+    name: package (${{ matrix.rid }})
+    needs: [check-updates, test]
+    if: needs.check-updates.outputs.should_build == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            platform: linux
+            archive: EmuGII-linux-x64.tar.gz
+          - os: ubuntu-latest
+            rid: linux-arm64
+            platform: linux
+            archive: EmuGII-linux-arm64.tar.gz
+          - os: windows-latest
+            rid: win-x64
+            platform: windows
+            archive: EmuGII-windows-x64.zip
+          - os: windows-latest
+            rid: win-arm64
+            platform: windows
+            archive: EmuGII-windows-arm64.zip
+          - os: macos-latest
+            rid: osx-arm64
+            platform: macos
+            archive: EmuGII-macos-arm64.zip
+    env:
+      DOTNET_VER: ${{ needs.check-updates.outputs.dotnet_version }}
+      INFO_VER: ${{ needs.check-updates.outputs.info_version }}
+      RID: ${{ matrix.rid }}
+      ARCHIVE: ${{ matrix.archive }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish and archive (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          dotnet publish src/EmuGII.App/EmuGII.App.csproj \
+            -c Release \
+            -r "$RID" \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:PublishReadyToRun=false \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
+            -p:Version="$DOTNET_VER" \
+            -p:AssemblyVersion="$DOTNET_VER" \
+            -p:FileVersion="$DOTNET_VER" \
+            -p:InformationalVersion="$INFO_VER" \
+            -o stage/EmuGII
+          chmod +x stage/EmuGII/EmuGII.App
+          mkdir -p dist
+          tar -C stage -czf "dist/${ARCHIVE}" EmuGII
+
+      - name: Publish and archive (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/EmuGII.App/EmuGII.App.csproj `
+            -c Release `
+            -r $env:RID `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:PublishReadyToRun=false `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:Version="$env:DOTNET_VER" `
+            -p:AssemblyVersion="$env:DOTNET_VER" `
+            -p:FileVersion="$env:DOTNET_VER" `
+            -p:InformationalVersion="$env:INFO_VER" `
+            -o stage/EmuGII
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path stage/EmuGII -DestinationPath "dist/$($env:ARCHIVE)" -Force
+
+      - name: Publish and bundle (macOS arm64)
+        if: matrix.platform == 'macos'
+        run: |
+          set -euo pipefail
+          APP="stage/EmuGII.app"
+          mkdir -p "${APP}/Contents/MacOS"
+          dotnet publish src/EmuGII.App/EmuGII.App.csproj \
+            -c Release \
+            -r "$RID" \
+            --self-contained true \
+            -p:PublishSingleFile=false \
+            -p:PublishReadyToRun=false \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
+            -p:Version="$DOTNET_VER" \
+            -p:AssemblyVersion="$DOTNET_VER" \
+            -p:FileVersion="$DOTNET_VER" \
+            -p:InformationalVersion="$INFO_VER" \
+            -o "${APP}/Contents/MacOS"
+          cat > "${APP}/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>EmuGII</string>
+            <key>CFBundleIdentifier</key>
+            <string>io.flintos.emugii</string>
+            <key>CFBundleExecutable</key>
+            <string>EmuGII.App</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${DOTNET_VER}</string>
+            <key>CFBundleVersion</key>
+            <string>${DOTNET_VER}</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>12.0</string>
+          </dict>
+          </plist>
+          EOF
+          chmod +x "${APP}/Contents/MacOS/EmuGII.App"
+          codesign --force --deep --sign - "${APP}"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "${APP}" "dist/${ARCHIVE}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EmuGII-${{ matrix.rid }}-${{ github.run_number }}
+          if-no-files-found: error
+          path: dist/${{ matrix.archive }}
+
+      - name: Upload release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          retention-days: 1
+          if-no-files-found: error
+          path: dist/${{ matrix.archive }}
+
+  release:
+    needs: [check-updates, test, package]
+    if: needs.check-updates.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify assets and generate release notes
+        env:
+          TAG: ${{ needs.check-updates.outputs.tag }}
+          RELEASE_DATE: ${{ needs.check-updates.outputs.release_date }}
+        run: |
+          set -euo pipefail
+          for archive in \
+            EmuGII-linux-x64.tar.gz \
+            EmuGII-linux-arm64.tar.gz \
+            EmuGII-windows-x64.zip \
+            EmuGII-windows-arm64.zip \
+            EmuGII-macos-arm64.zip; do
+            test -s "release-assets/${archive}"
+          done
+
+          {
+            echo "## EmuGII ${TAG}"
+            echo ""
+            echo "- Release date: \`${RELEASE_DATE}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo ""
+            echo "### Downloads"
+            echo ""
+            echo "| Platform | Arch | File |"
+            echo "| :--- | :--- | :--- |"
+            echo "| Linux | x86_64 | \`EmuGII-linux-x64.tar.gz\` |"
+            echo "| Linux | arm64 | \`EmuGII-linux-arm64.tar.gz\` |"
+            echo "| Windows | x86_64 | \`EmuGII-windows-x64.zip\` |"
+            echo "| Windows | arm64 | \`EmuGII-windows-arm64.zip\` |"
+            echo "| macOS | arm64 | \`EmuGII-macos-arm64.zip\` |"
+            echo ""
+            echo "### SHA-256"
+            echo ""
+            echo '```text'
+            (cd release-assets && sha256sum EmuGII-*)
+            echo '```'
+          } > release-notes.md
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.check-updates.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: EmuGII ${{ needs.check-updates.outputs.tag }}
+          body_path: release-notes.md
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: release-assets/*
